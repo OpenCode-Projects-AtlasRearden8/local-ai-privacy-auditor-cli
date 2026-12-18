@@ -1,0 +1,13 @@
+[project]
+name = "local-ai-privacy-auditor"
+version = "0.1.0"
+description = "Audits local AI setups for privacy risks and emits a Markdown report."
+requires-python = ">=3.9"
+authors = [{ name = "Asdale Dynamics, LLC" }]
+license = { text = "MIT" }
+
+[project.scripts]
+privacy-auditor = "privacy_auditor.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
