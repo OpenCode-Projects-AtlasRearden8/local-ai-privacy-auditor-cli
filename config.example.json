@@ -1,0 +1,12 @@
+{
+  "endpoints": [
+    {"name": "ollama", "url": "http://localhost:11434"},
+    {"name": "lmstudio", "url": "http://localhost:1234"},
+    {"name": "textgen", "url": "http://localhost:7860"}
+  ],
+  "check_telemetry": true,
+  "check_network": true,
+  "check_filesystem": true,
+  "check_logging": true,
+  "report_format": "markdown"
+}

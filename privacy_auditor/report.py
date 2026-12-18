@@ -17,9 +17,14 @@ SEVERITY_ICON = {
 }
 
 
-def generate_report(config: AuditorConfig, roots: tuple[str, ...] = ()) -> str:
+def generate_report(config: AuditorConfig, roots: tuple[str, ...] = (), verbose: bool = False) -> str:
     """Generate a Markdown privacy audit report."""
     findings = run_audit(config, roots)
+
+    # Filter out info-level findings unless verbose mode is on.
+    if not verbose:
+        findings = [f for f in findings if f.severity != "info"]
+
     lines: list[str] = []
 
     lines.append("# Local AI Privacy Audit Report")
@@ -33,9 +38,12 @@ def generate_report(config: AuditorConfig, roots: tuple[str, ...] = ()) -> str:
     lines.append("")
     lines.append("| Severity | Count |")
     lines.append("|----------|-------|")
-    for sev in ("critical", "high", "medium", "low", "info"):
+    for sev in ("critical", "high", "medium", "low"):
         count = sum(1 for f in findings if f.severity == sev)
         lines.append(f"| {sev.capitalize()} | {count} |")
+    if verbose:
+        info_count = sum(1 for f in findings if f.severity == "info")
+        lines.append(f"| Info     | {info_count} |")
     lines.append("")
 
     lines.append("## Endpoints")

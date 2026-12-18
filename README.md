@@ -1,64 +1,88 @@
 # Local AI Privacy Auditor
 
-A beginner-friendly command-line tool that audits local AI setups for privacy
-risks — model telemetry, network calls, file access, and logging — and produces
-a Markdown report with practical hardening steps. Built by Asdale Dynamics, LLC
-for privacy-conscious developers, researchers, healthcare workers, and
-small-business owners running local LLMs on their own machines.
+A beginner-friendly command-line tool that checks your local AI setup for privacy risks and gives you a clear Markdown report with practical next steps. Built by Asdale Dynamics, LLC for anyone running local AI models on their own machine — developers, researchers, healthcare workers, small-business owners, and anyone who wants their data to stay on-device.
 
-## What it does
+If you're new to local AI and just want to make sure nothing is "phoning home" without your permission, this tool is for you. No API keys, no cloud accounts, no secrets required. Everything runs offline on your computer.
 
-Local AI Privacy Auditor scans your local AI configuration and reports on:
+## What it checks
 
-- **Telemetry** — config keys and remote endpoints that may send usage data off-device
-- **Network calls** — non-localhost endpoints and unexpected listening servers
-- **File access** — world-readable AI data and log files that may capture prompts
-- **Logging** — log files that may record prompts, completions, or responses
+Local AI Privacy Auditor looks at four common privacy risk areas:
 
-For each finding it shows severity, category, description, and a concrete
-recommendation, followed by a general hardening checklist.
+| Area | What it looks for |
+|------|-------------------|
+| **Telemetry** | Config keys and remote endpoints that might send usage data off your device |
+| **Network calls** | Non-localhost endpoints and unexpected servers listening on your machine |
+| **File access** | World-readable AI data and log files that others on your system could read |
+| **Logging** | Log files that might record your prompts or the model's responses |
+
+For each finding, you get a severity level, a plain-English description, and a concrete recommendation. At the end, there's a general hardening checklist you can work through step by step.
 
 ## Installation
+
+### Option 1: Install from source (recommended)
 
 ```bash
 # Clone or download this repository, then:
 pip install .
 ```
 
-Or run directly from source:
+This installs the `privacy-auditor` command on your system.
+
+### Option 2: Run directly without installing
 
 ```bash
-python -m privacy_auditor
+python3 -m privacy_auditor
 ```
 
 ## Usage
 
-Run the audit with the built-in local endpoints (Ollama, LM Studio, Text
-Generation WebUI):
+### Run a basic audit
+
+The tool comes with built-in endpoints for common local AI tools (Ollama, LM Studio, Text Generation WebUI). Just run:
 
 ```bash
 privacy-auditor
 ```
 
-Write the Markdown report to a file:
+You'll see a Markdown report printed to your terminal.
+
+### Save the report to a file
 
 ```bash
 privacy-auditor -o audit-report.md
 ```
 
-Use a custom configuration file:
+This writes the report to `audit-report.md` in your current folder.
+
+### Use a custom config file
+
+If you have a `config.json` file describing your endpoints:
 
 ```bash
 privacy-auditor -c config.json
 ```
 
-Add extra OpenAI-compatible endpoints:
+### Add extra endpoints
+
+You can add your own OpenAI-compatible endpoints on the command line:
 
 ```bash
 privacy-auditor -e ollama=http://localhost:11434 -e local=http://127.0.0.1:1234
 ```
 
-Example `config.json`:
+Use `-e` as many times as you like. These are added alongside the built-in defaults.
+
+### Include info-level findings
+
+By default, the report hides low-priority "info" items. To see everything:
+
+```bash
+privacy-auditor --verbose
+```
+
+### Sample config.json
+
+A sample configuration file is included as `config.example.json`. Copy it to `config.json` and edit it for your setup:
 
 ```json
 {
@@ -74,10 +98,11 @@ Example `config.json`:
 }
 ```
 
-The tool works offline and reads no API keys. It never sends data to external
-services.
+The tool works offline and never reads or sends API keys. It only looks at your local configuration and files.
 
 ## Example report
+
+Here's what a report might look like:
 
 ```markdown
 # Local AI Privacy Audit Report
@@ -86,8 +111,8 @@ Generated: 2026-12-18 12:00 UTC
 
 ## Summary
 
-- Findings: 2
-- Endpoints configured: 1
+- **Findings:** 2
+- **Endpoints configured:** 1
 
 | Severity | Count |
 |----------|-------|
@@ -95,7 +120,6 @@ Generated: 2026-12-18 12:00 UTC
 | High     | 1 |
 | Medium   | 1 |
 | Low      | 0 |
-| Info     | 0 |
 
 ## Endpoints
 
@@ -113,35 +137,49 @@ Endpoint remote (https://api.example.com/v1) is not a local address. Queries may
 **Recommendation:** Reconfigure the endpoint to a local address (e.g.
 http://localhost:11434) unless remote access is explicitly required and approved.
 
-...
+## 🟡 World-readable AI file: /home/user/.ollama/settings.json
+
+**Severity:** Medium
+**Category:** filesystem
+
+/home/user/.ollama/settings.json is readable by all users on the system, which
+may expose model data or logs.
+
+**Recommendation:** Restrict permissions: chmod 600 /home/user/.ollama/settings.json
 
 ## Hardening steps
 
 1. Point all model endpoints at local addresses (localhost/127.0.0.1).
 2. Disable telemetry, analytics, and usage reporting in model-server settings.
-3. Restrict permissions on AI data and log files (chmod 600).
+3. Restrict permissions on AI data and log files (`chmod 600`).
 4. Review and prune logs that may capture prompts or responses.
 5. Confirm firewall/proxy rules keep traffic on-device.
+
+---
+
+Generated by Local AI Privacy Auditor (Asdale Dynamics, LLC).
+This tool provides education only and is not a substitute for professional review.
 ```
 
-## Tests
+## Running the tests
 
-Run the test suite offline with pytest:
+The project includes a test suite. Run it offline with pytest:
 
 ```bash
 pip install pytest
 pytest
 ```
 
-## About
+All tests should pass without any network access.
 
-Local AI Privacy Auditor is published by Asdale Dynamics, LLC, a beginner-friendly
-AI education and tools company founded by Dylan Asdale, a registered nurse turned
-AI author. Learn more at dylanasdale.github.io and in The Massive AI Manual.
+## Who this is for
 
-This tool provides education only and is not a substitute for professional
-security or medical review.
+This tool is published by Asdale Dynamics, LLC, a beginner-friendly AI education and tools company founded by Dylan Asdale, a registered nurse turned AI author. Dylan explains AI "like a friend would" — plain English, step by step, never condescending — in *The Massive AI Manual* and at dylanasdale.github.io.
+
+Whether you're a nurse exploring local AI for personal use, a developer running Ollama on your laptop, or a small-business owner experimenting with local LLMs, this tool helps you keep your data where it belongs: on your device.
 
 ## License
 
 MIT License. Copyright (c) 2026 Asdale Dynamics, LLC.
+
+This tool provides education only and is not a substitute for professional security or medical review.

@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import argparse
 import sys
-from typing import Optional, Sequence
 
-from privacy_auditor.config import AuditorConfig
+from privacy_auditor.config import AuditorConfig, EndpointConfig
 from privacy_auditor.report import generate_report
 
 
@@ -36,30 +35,21 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def parse_endpoints(values: Optional[Sequence[str]]) -> list[dict]:
-    endpoints = []
-    for value in values or []:
-        if "=" not in value:
-            continue
-        name, url = value.split("=", 1)
-        endpoints.append({"name": name.strip(), "url": url.strip()})
-    return endpoints
-
-
-def main(argv: Optional[Sequence[str]] = None) -> int:
+def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
     config = AuditorConfig.from_file(args.config or "")
-    if parse_endpoints(args.endpoint):
-        config.endpoints = [
-            __import__("privacy_auditor.config", fromlist=["EndpointConfig"]).EndpointConfig(
-                name=e["name"], url=e["url"]
+    if args.endpoint:
+        for value in args.endpoint:
+            if "=" not in value:
+                continue
+            name, url = value.split("=", 1)
+            config.endpoints.append(
+                EndpointConfig(name=name.strip(), url=url.strip())
             )
-            for e in parse_endpoints(args.endpoint)
-        ]
 
-    report = generate_report(config)
+    report = generate_report(config, verbose=args.verbose)
 
     if args.output:
         with open(args.output, "w", encoding="utf-8") as handle:

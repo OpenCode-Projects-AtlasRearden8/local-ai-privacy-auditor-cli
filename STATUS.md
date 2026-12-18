@@ -2,60 +2,87 @@
 
 ## What was built
 
-A Python CLI tool (`privacy-auditor`) that audits local AI setups for privacy risks:
+A beginner-friendly Python CLI tool (`privacy-auditor`) that audits local AI setups for privacy risks and produces a clear Markdown report with practical hardening steps. Built by Asdale Dynamics, LLC for anyone running local AI models on their own machine.
+
+### What it checks
 
 - **Telemetry scan** — detects config keys and remote endpoints that may send usage data off-device
 - **Network scan** — probes configured OpenAI-compatible endpoints and unexpected listening servers
 - **Filesystem check** — reports world-readable AI data and log files, and log files that may capture prompts/completions
 - **Logging check** — inspects log files for prompt/response keywords that may capture sensitive input
 
-Outputs a Markdown report with severity, category, description, and a concrete recommendation for each finding, followed by a hardening checklist.
+### What it produces
+
+A Markdown report with:
+- A summary table of findings by severity
+- An endpoints section listing all configured model servers
+- A findings section with severity icons, category, description, and concrete recommendation for each issue
+- A general hardening checklist (5 steps)
+- Generation timestamp and attribution to Asdale Dynamics, LLC
+
+### Configurable endpoints
+
+Built-in defaults for Ollama, LM Studio, and Text Generation WebUI. Additional OpenAI-compatible endpoints can be added via a config file (`-c`) or the command line (`-e name=url`, repeatable). All defaults use localhost addresses only — no remote endpoints are configured out of the box.
 
 ### Files
 
-- `privacy_auditor/` — package with `config.py`, `auditor.py`, `report.py`, `cli.py`, `finding.py`, and check modules (`telemetry.py`, `network.py`, `filesystem.py`, `logging.py`)
+- `privacy_auditor/` — package with `config.py`, `auditor.py`, `report.py`, `cli.py`, `finding.py`, `__main__.py`, and check modules (`telemetry.py`, `network.py`, `filesystem.py`, `logging.py`)
 - `tests/` — 14 pytest tests covering the data model, config loading, telemetry checks, network checks, audit execution, and report generation
 - `LICENSE` — MIT License, Copyright (c) 2026 Asdale Dynamics, LLC
-- `README.md` — usage, installation, example report, test commands
+- `README.md` — beginner-friendly usage guide with installation, examples, and test commands
+- `config.example.json` — sample configuration file to copy and edit
 - `idea.md` — the quality gate proposal that started this project
+- `.gitignore` — standard Python/gitrepo ignore rules
 
 ## How to run it
 
-```bash
-# Install
-pip install .
+### Install
 
-# Run the audit with built-in local endpoints (Ollama, LM Studio, Text Generation WebUI)
+```bash
+pip install .
+```
+
+### Run the audit
+
+```bash
+# Basic audit with built-in local endpoints
 privacy-auditor
 
-# Write the Markdown report to a file
+# Save report to a Markdown file
 privacy-auditor -o audit-report.md
 
 # Use a custom config file
 privacy-auditor -c config.json
 
-# Add extra OpenAI-compatible endpoints
+# Add extra OpenAI-compatible endpoints (repeatable)
 privacy-auditor -e ollama=http://localhost:11434 -e local=http://127.0.0.1:1234
+
+# Include low-priority info-level findings
+privacy-auditor --verbose
 ```
 
-### From source
+### Run from source without installing
 
 ```bash
 python3 -m privacy_auditor
 python3 -m privacy_auditor -o report.md
 ```
 
-### With pip-installed config
+### Sample config
+
+Copy `config.example.json` to `config.json` and edit the endpoints for your setup, then run:
 
 ```bash
-privacy-auditor --config /path/to/config.json
+privacy-auditor -c config.json
 ```
 
 ## Verification results
 
-- **Test suite:** 14/14 tests pass offline with `pytest`
+- **Test suite:** 14/14 tests pass offline with `pytest` (no network access required)
 - **CLI invocation:** `privacy-auditor` and `python3 -m privacy_auditor` both start successfully and emit a valid Markdown report
 - **Report format:** Contains Summary table, Endpoints section, Findings section (with severity icons), Hardening steps section, and generation metadata
+- **Verbose flag:** `--verbose` includes info-level findings; default hides them
+- **Endpoint append:** `-e` flags add to built-in defaults rather than replacing them
 - **No secrets:** Config defaults use only localhost addresses; no API keys or personal data are read or emitted
 - **Offline-first:** All checks read local config/files only; network probing uses short timeouts and does not capture payloads
 
@@ -64,7 +91,7 @@ privacy-auditor --config /path/to/config.json
 ```markdown
 # Local AI Privacy Audit Report
 
-Generated: 2026-12-18 16:10 UTC
+Generated: 2026-12-18 16:21 UTC
 
 ## Summary
 
@@ -77,7 +104,6 @@ Generated: 2026-12-18 16:10 UTC
 | High     | 0 |
 | Medium   | 2 |
 | Low      | 1 |
-| Info     | 2 |
 
 ## Endpoints
 
@@ -87,12 +113,16 @@ Generated: 2026-12-18 16:10 UTC
 
 ## Findings
 
-## 🟡 World-readable AI file: /home/box/.lmstudio/.internal/app-install-location.json
+## 🟡 World-readable AI file: /home/user/.lmstudio/.internal/app-install-location.json
 
 **Severity:** Medium
 **Category:** filesystem
 
-...
+/home/user/.lmstudio/.internal/app-install-location.json is readable by all
+users on the system, which may expose model data or logs.
+
+**Recommendation:** Restrict permissions: chmod 600
+/home/user/.lmstudio/.internal/app-install-location.json
 
 ## Hardening steps
 
@@ -101,6 +131,11 @@ Generated: 2026-12-18 16:10 UTC
 3. Restrict permissions on AI data and log files (`chmod 600`).
 4. Review and prune logs that may capture prompts or responses.
 5. Confirm firewall/proxy rules keep traffic on-device.
+
+---
+
+Generated by Local AI Privacy Auditor (Asdale Dynamics, LLC).
+This tool provides education only and is not a substitute for professional review.
 ```
 
 ## Known gaps
